@@ -37,9 +37,24 @@ jobs:
           find "$LIB" -type f -size 0 -delete
           ls -la "$LIB"
 
-      - name: Build APK
+      - name: Buat kunci penanda tangan untuk APK hasil HTML/URL to APK
+        run: |
+          mkdir -p "$ROOT/app/src/main/assets/gen"
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 10000 -subj "/CN=Xynz Generated App"
+          openssl pkcs8 -topk8 -nocrypt -in key.pem -outform DER -out "$ROOT/app/src/main/assets/gen/gen.key"
+          openssl x509 -in cert.pem -outform DER -out "$ROOT/app/src/main/assets/gen/gen.crt"
+          rm -f key.pem cert.pem
+
+      - name: Build template APK (wrapper)
         working-directory: ${{ env.ROOT }}
-        run: gradle assembleDebug --no-daemon
+        run: |
+          gradle :wrapper:assembleDebug --no-daemon
+          cp wrapper/build/outputs/apk/debug/wrapper-debug.apk app/src/main/assets/template.apk
+          ls -la app/src/main/assets/
+
+      - name: Build APK Xynz
+        working-directory: ${{ env.ROOT }}
+        run: gradle :app:assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
